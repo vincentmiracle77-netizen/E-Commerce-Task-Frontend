@@ -3,12 +3,13 @@
 import Link from "next/link";
 import ProductCard from "@/components/product/ProductCard";
 import { useCart } from "@/context/CartContext";
-import { products } from "@/data/products";
+import { useCatalog } from "@/context/CatalogContext";
 
 const MAX_SUGGESTIONS = 4;
 
 export default function CartSuggestions() {
   const { isInCart } = useCart();
+  const { products } = useCatalog();
   const suggestions = products
     .filter((product) => !isInCart(product.id))
     .slice(0, MAX_SUGGESTIONS);

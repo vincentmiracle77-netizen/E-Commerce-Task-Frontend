@@ -2,15 +2,24 @@
 
 import Link from "next/link";
 import { ArrowLeftIcon } from "@/components/ui/Icons";
+import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
-import { formatPrice, resolveLines } from "@/lib/cart";
+import { formatPrice } from "@/lib/cart";
 import CartEmptyState from "./CartEmptyState";
 import CartLineItem from "./CartLineItem";
 import CartSummary from "./CartSummary";
 
 export default function CartView() {
-  const { lines, count, clearCart, totals } = useCart();
-  const resolved = resolveLines(lines);
+  const { token } = useAuth();
+  const {
+    resolvedLines,
+    count,
+    clearCart,
+    totals,
+    isLoading,
+    isMutating,
+    error,
+  } = useCart();
 
   return (
     <div className="mx-auto max-w-6xl px-4 pb-28 pt-6 lg:pb-16">
@@ -21,16 +30,17 @@ export default function CartView() {
           </h1>
           <p className="mt-1 text-[11px] text-muted">
             {count === 0
-              ? "Your cart is waiting for its first pair."
+              ? "Your cart is waiting for its first item."
               : `${count} ${count === 1 ? "item" : "items"} ready to ship`}
           </p>
         </div>
         <div className="flex items-center gap-2">
-          {resolved.length > 0 && (
+          {resolvedLines.length > 0 && (
             <button
               type="button"
-              onClick={clearCart}
-              className="h-8 cursor-pointer rounded-full border border-gray-200 px-3.5 text-[11px] font-medium text-muted transition-colors hover:border-red-200 hover:text-red-600"
+              onClick={() => void clearCart()}
+              disabled={isMutating}
+              className="h-8 cursor-pointer rounded-full border border-gray-200 px-3.5 text-[11px] font-medium text-muted transition-colors hover:border-red-200 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-50"
             >
               Clear cart
             </button>
@@ -45,7 +55,15 @@ export default function CartView() {
         </div>
       </div>
 
-      {resolved.length === 0 ? (
+      {error && (
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+
+      {isLoading ? (
+        <p role="status" className="mt-6 text-sm text-muted">Loading cart...</p>
+      ) : resolvedLines.length === 0 ? (
         <div className="mt-6">
           <CartEmptyState />
         </div>
@@ -60,9 +78,9 @@ export default function CartView() {
               <span>Quantity & price</span>
             </div>
             <ul className="divide-y divide-gray-100">
-              {resolved.map((line) => (
+              {resolvedLines.map((line) => (
                 <li key={line.product.id}>
-                  <CartLineItem line={line} variant="wide" />
+                  <CartLineItem line={line} variant="wide" disabled={isMutating} />
                 </li>
               ))}
             </ul>
@@ -74,21 +92,21 @@ export default function CartView() {
         </div>
       )}
 
-      {resolved.length > 0 && (
+      {resolvedLines.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-20 border-t border-gray-100 bg-white px-4 py-3 lg:hidden">
           <div className="mx-auto flex max-w-6xl items-center gap-3">
             <div className="min-w-0">
               <p className="text-[10px] text-muted">
-                Total ({count} {count === 1 ? "item" : "items"})
+                Items total ({count} {count === 1 ? "item" : "items"})
               </p>
               <p className="text-base font-bold">{formatPrice(totals.total)}</p>
             </div>
-            <a
-              href="#order-summary"
+            <Link
+              href={token ? "/checkout" : "/login?next=%2Fcheckout"}
               className="ml-auto flex h-11 shrink-0 items-center justify-center rounded-full bg-brand-900 px-7 text-sm font-semibold text-white transition-colors hover:bg-brand-800"
             >
               Checkout
-            </a>
+            </Link>
           </div>
         </div>
       )}

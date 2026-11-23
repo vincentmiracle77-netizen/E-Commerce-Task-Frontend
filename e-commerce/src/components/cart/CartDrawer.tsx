@@ -2,16 +2,22 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
-import { BagIcon, CloseIcon, TruckIcon } from "@/components/ui/Icons";
+import { BagIcon, CloseIcon } from "@/components/ui/Icons";
 import { useCart } from "@/context/CartContext";
-import { FREE_SHIPPING_THRESHOLD, formatPrice, resolveLines } from "@/lib/cart";
+import { formatPrice } from "@/lib/cart";
 import CartLineItem from "./CartLineItem";
 
 export default function CartDrawer() {
-  const { isOpen, closeCart, lines, count, totals } = useCart();
-  const resolved = resolveLines(lines);
-  const remainingForFreeShipping =
-    FREE_SHIPPING_THRESHOLD - (totals.subtotal - totals.discount);
+  const {
+    isOpen,
+    closeCart,
+    resolvedLines,
+    count,
+    totals,
+    isLoading,
+    isMutating,
+    error,
+  } = useCart();
 
   useEffect(() => {
     if (!isOpen) return;
@@ -64,28 +70,25 @@ export default function CartDrawer() {
           </button>
         </header>
 
-        {resolved.length > 0 && remainingForFreeShipping > 0 && (
-          <p className="flex items-center gap-2 border-b border-gray-100 bg-surface px-4 py-2 text-[10px] text-muted">
-            <TruckIcon width={13} height={13} className="shrink-0 text-brand-700" />
-            <span>
-              Add{" "}
-              <span className="font-semibold text-foreground">
-                {formatPrice(remainingForFreeShipping)}
-              </span>{" "}
-              more for free delivery
-            </span>
+        {error && (
+          <p role="alert" className="border-b border-red-100 bg-red-50 px-4 py-2 text-xs text-red-700">
+            {error}
           </p>
         )}
 
         <div className="flex-1 overflow-y-auto px-4">
-          {resolved.length === 0 ? (
+          {isLoading ? (
+            <p role="status" className="py-10 text-center text-sm text-muted">
+              Loading cart...
+            </p>
+          ) : resolvedLines.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center py-16 text-center">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-surface text-brand-800">
                 <BagIcon width={22} height={22} />
               </span>
               <p className="mt-4 text-sm font-semibold">Your cart is empty</p>
               <p className="mt-1 max-w-[220px] text-[11px] leading-relaxed text-muted">
-                Browse our headphones and pick your next pair.
+                Browse the catalog and find something you like.
               </p>
               <Link
                 href="/#products"
@@ -97,25 +100,25 @@ export default function CartDrawer() {
             </div>
           ) : (
             <ul className="divide-y divide-gray-100">
-              {resolved.map((line) => (
+              {resolvedLines.map((line) => (
                 <li key={line.product.id}>
-                  <CartLineItem line={line} />
+                  <CartLineItem line={line} disabled={isMutating} />
                 </li>
               ))}
             </ul>
           )}
         </div>
 
-        {resolved.length > 0 && (
+        {resolvedLines.length > 0 && (
           <footer className="border-t border-gray-100 p-4">
             <div className="flex items-baseline justify-between">
               <span className="text-sm font-bold">Subtotal</span>
               <span className="text-base font-bold">
-                {formatPrice(totals.subtotal - totals.discount)}
+                {formatPrice(totals.subtotal)}
               </span>
             </div>
             <p className="mt-0.5 text-[10px] text-muted">
-              Taxes and delivery calculated at checkout.
+              Checkout submits your current cart to the store.
             </p>
             <Link
               href="/cart"

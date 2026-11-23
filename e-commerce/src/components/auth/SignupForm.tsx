@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import Button from "@/components/ui/Button";
 import { LockIcon, MailIcon, UserIcon } from "@/components/ui/Icons";
+import { getApiRequestError } from "@/lib/api/client";
+import { signUpUser } from "@/lib/api/auth";
 import Checkbox from "./Checkbox";
-import GoogleButton from "./GoogleButton";
-import OrDivider from "./OrDivider";
 import TextField from "./TextField";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -23,8 +23,10 @@ interface Errors {
 export default function SignupForm() {
   const router = useRouter();
   const [errors, setErrors] = useState<Errors>({});
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const name = String(data.get("name") ?? "").trim();
@@ -39,9 +41,19 @@ export default function SignupForm() {
     if (confirm !== password) next.confirm = "Passwords do not match.";
     if (!data.get("terms")) next.terms = "You must accept the terms to continue.";
     setErrors(next);
+    setRequestError(null);
 
-    // No backend yet: a valid form sends the user to the login page.
-    if (Object.keys(next).length === 0) router.push("/login");
+    if (Object.keys(next).length > 0) return;
+
+    setIsSubmitting(true);
+    try {
+      await signUpUser({ name, email, password });
+      router.push(`/verify-otp?email=${encodeURIComponent(email)}`);
+    } catch (error) {
+      setRequestError(getApiRequestError(error, "Unable to create your account."));
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
@@ -100,12 +112,18 @@ export default function SignupForm() {
         )}
       </div>
 
-      <Button type="submit" className="!h-12 w-full !rounded-xl text-base font-semibold">
-        Create Account
+      <Button
+        type="submit"
+        disabled={isSubmitting}
+        className="!h-12 w-full !rounded-xl text-base font-semibold"
+      >
+        {isSubmitting ? "Creating account..." : "Create Account"}
       </Button>
-
-      <OrDivider text="Or sign up with" />
-      <GoogleButton label="Sign up with Google" />
+      {requestError && (
+        <p role="alert" className="text-sm text-red-600">
+          {requestError}
+        </p>
+      )}
 
       <p className="pt-2 text-center text-sm text-foreground">
         Already have an account?{" "}

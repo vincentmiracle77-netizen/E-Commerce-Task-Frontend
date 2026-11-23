@@ -5,18 +5,29 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import Button from "@/components/ui/Button";
 import { LockIcon, MailIcon } from "@/components/ui/Icons";
+import { useAuth } from "@/context/AuthContext";
+import { getApiRequestError } from "@/lib/api/client";
 import Checkbox from "./Checkbox";
-import GoogleButton from "./GoogleButton";
-import OrDivider from "./OrDivider";
 import TextField from "./TextField";
 
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-export default function LoginForm() {
-  const router = useRouter();
-  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+interface LoginFormProps {
+  verified?: boolean;
+  nextPath?: string;
+}
 
-  function handleSubmit(e: FormEvent<HTMLFormElement>) {
+export default function LoginForm({
+  verified = false,
+  nextPath = "/",
+}: LoginFormProps) {
+  const router = useRouter();
+  const { signIn } = useAuth();
+  const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
+  const [requestError, setRequestError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const email = String(data.get("email") ?? "").trim();
@@ -26,13 +37,28 @@ export default function LoginForm() {
     if (!emailPattern.test(email)) next.email = "Enter a valid email address.";
     if (!password) next.password = "Enter your password.";
     setErrors(next);
+    setRequestError(null);
 
-    // No backend yet: a valid form simply returns the user to the shop.
-    if (Object.keys(next).length === 0) router.push("/");
+    if (Object.keys(next).length > 0) return;
+
+    setIsSubmitting(true);
+    try {
+      await signIn(email, password);
+      router.push(nextPath);
+    } catch (error) {
+      setRequestError(getApiRequestError(error, "Unable to log in."));
+    } finally {
+      setIsSubmitting(false);
+    }
   }
 
   return (
     <form onSubmit={handleSubmit} noValidate className="space-y-4">
+      {verified && (
+        <p role="status" className="rounded-lg bg-green-50 px-3 py-2 text-sm text-green-800">
+          Email verified. You can now log in.
+        </p>
+      )}
       <TextField
         label="Email Address"
         name="email"
@@ -59,12 +85,18 @@ export default function LoginForm() {
         </Link>
       </div>
 
-      <Button type="submit" className="!h-12 w-full !rounded-xl text-base font-semibold">
-        Log In
+      <Button
+        type="submit"
+        disabled={isSubmitting}
+        className="!h-12 w-full !rounded-xl text-base font-semibold"
+      >
+        {isSubmitting ? "Logging in..." : "Log In"}
       </Button>
-
-      <OrDivider text="Or continue with" />
-      <GoogleButton label="Continue with Google" />
+      {requestError && (
+        <p role="alert" className="text-sm text-red-600">
+          {requestError}
+        </p>
+      )}
 
       <p className="pt-2 text-center text-sm text-foreground">
         New to Shopcart?{" "}

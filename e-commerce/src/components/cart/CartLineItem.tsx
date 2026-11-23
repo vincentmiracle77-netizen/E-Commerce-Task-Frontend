@@ -10,6 +10,7 @@ import QuantityStepper from "./QuantityStepper";
 interface CartLineItemProps {
   line: ResolvedLine;
   variant?: "compact" | "wide";
+  disabled?: boolean;
 }
 
 const imageSizes = {
@@ -20,8 +21,9 @@ const imageSizes = {
 export default function CartLineItem({
   line,
   variant = "compact",
+  disabled = false,
 }: CartLineItemProps) {
-  const { setQuantity, removeItem } = useCart();
+  const { setQuantity, removeItem, isMutating } = useCart();
   const { product, quantity, lineTotal } = line;
   const isWide = variant === "wide";
 
@@ -34,10 +36,11 @@ export default function CartLineItem({
         className={`relative shrink-0 overflow-hidden rounded-lg bg-surface ${imageSizes[variant]}`}
       >
         <Image
-          src={product.image}
+          src={product.imageUrl}
           alt={product.name}
           fill
           sizes={isWide ? "112px" : "68px"}
+          unoptimized
           className="object-cover"
         />
       </div>
@@ -55,7 +58,7 @@ export default function CartLineItem({
             <p
               className={`mt-0.5 text-muted ${isWide ? "text-xs" : "text-[10px]"}`}
             >
-              {product.type} &middot; {product.color}
+              {product.categoryName}
             </p>
           </div>
           <div className="shrink-0 text-right">
@@ -78,10 +81,12 @@ export default function CartLineItem({
             onChange={(next) => setQuantity(product.id, next)}
             label={product.name}
             size={isWide ? "md" : "sm"}
+            disabled={disabled || isMutating}
           />
           <button
             type="button"
             onClick={() => removeItem(product.id)}
+            disabled={disabled || isMutating}
             aria-label={`Remove ${product.name} from cart`}
             className="flex cursor-pointer items-center gap-1 rounded-full px-2 py-1.5 text-[10px] font-medium text-muted transition-colors hover:bg-red-50 hover:text-red-600"
           >

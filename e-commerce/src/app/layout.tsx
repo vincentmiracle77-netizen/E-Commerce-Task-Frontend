@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import CartDrawer from "@/components/cart/CartDrawer";
+import SiteFooter from "@/components/layout/SiteFooter";
+import { AuthProvider } from "@/context/AuthContext";
 import { CartProvider } from "@/context/CartContext";
+import { CatalogProvider } from "@/context/CatalogContext";
 import "./globals.css";
 
 const inter = Inter({
@@ -10,19 +13,23 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "Shopcart | Headphones",
-  description:
-    "Shop headphones and earbuds at Shopcart. Grab up to 50% off on selected items.",
+  title: "Shopcart | Online Store",
+  description: "Browse products and shop online at Shopcart.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
-        <CartProvider>
-          {children}
-          <CartDrawer />
-        </CartProvider>
+        <AuthProvider>
+          <CatalogProvider>
+            <CartProvider>
+              {children}
+              <CartDrawer />
+              <SiteFooter />
+            </CartProvider>
+          </CatalogProvider>
+        </AuthProvider>
       </body>
     </html>
   );

@@ -6,7 +6,7 @@ import TopBar from "@/components/layout/TopBar";
 
 export const metadata: Metadata = {
   title: "Your Cart | Shopcart",
-  description: "Review the headphones in your cart and check out securely.",
+  description: "Review the items in your cart and place your order.",
 };
 
 export default function CartPage() {

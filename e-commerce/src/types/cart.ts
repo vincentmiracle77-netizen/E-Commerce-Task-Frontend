@@ -6,7 +6,5 @@ export interface CartLine {
 export interface CartTotals {
   itemCount: number;
   subtotal: number;
-  discount: number;
-  shipping: number;
   total: number;
 }

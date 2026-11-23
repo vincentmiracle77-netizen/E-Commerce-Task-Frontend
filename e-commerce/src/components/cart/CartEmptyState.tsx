@@ -11,14 +11,13 @@ export default function CartEmptyState() {
         Your cart is empty
       </h2>
       <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-muted">
-        Nothing here yet. Explore our best-selling headphones and add something
-        you like.
+        Nothing here yet. Explore the catalog and add something you like.
       </p>
       <Link
         href="/#products"
         className="mt-6 inline-flex h-10 items-center rounded-full bg-brand-900 px-6 text-sm font-semibold text-white transition-colors hover:bg-brand-800"
       >
-        Browse headphones
+        Browse products
       </Link>
     </div>
   );

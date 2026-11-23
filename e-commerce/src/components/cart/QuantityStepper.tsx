@@ -9,6 +9,7 @@ interface QuantityStepperProps {
   onRemove?: () => void;
   label: string;
   size?: "sm" | "md";
+  disabled?: boolean;
 }
 
 const sizes = {
@@ -22,6 +23,7 @@ export default function QuantityStepper({
   onRemove,
   label,
   size = "sm",
+  disabled = false,
 }: QuantityStepperProps) {
   const styles = sizes[size];
   const canDecrease = value > 1 || Boolean(onRemove);
@@ -38,7 +40,7 @@ export default function QuantityStepper({
       <button
         type="button"
         onClick={handleDecrease}
-        disabled={!canDecrease}
+        disabled={disabled || !canDecrease}
         aria-label={value > 1 ? `Decrease quantity of ${label}` : `Remove ${label} from cart`}
         className={`flex cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent ${styles.button}`}
       >
@@ -53,7 +55,7 @@ export default function QuantityStepper({
       <button
         type="button"
         onClick={() => onChange(value + 1)}
-        disabled={value >= MAX_QUANTITY}
+        disabled={disabled || value >= MAX_QUANTITY}
         aria-label={`Increase quantity of ${label}`}
         className={`flex cursor-pointer items-center justify-center rounded-full text-foreground transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:text-gray-300 disabled:hover:bg-transparent ${styles.button}`}
       >

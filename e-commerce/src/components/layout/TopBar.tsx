@@ -13,9 +13,9 @@ export default function TopBar() {
           +1 002 003 000
         </a>
         <p className="flex-1 text-center sm:flex-none">
-          Get 50% Off on Selected Items
+          Shop the latest products
           <span className="mx-2 text-white/40">|</span>
-          <Link href="#products" className="font-semibold underline-offset-2 hover:underline">
+          <Link href="/#products" className="font-semibold underline-offset-2 hover:underline">
             Shop Now
           </Link>
         </p>

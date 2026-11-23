@@ -10,9 +10,9 @@ export default function HeroBanner() {
       <div className="relative flex min-h-60 items-center overflow-hidden rounded-lg bg-hero px-8 sm:min-h-64 sm:px-14">
         <div className="relative z-10 max-w-sm py-8">
           <h1 className="text-2xl font-bold leading-[1.25] tracking-tight text-brand-950 sm:text-[32px]">
-            Grab Upto 50% Off On
+            Discover products
             <br />
-            Selected Headphone
+            for everyday life
           </h1>
           <Link
             href="#products"

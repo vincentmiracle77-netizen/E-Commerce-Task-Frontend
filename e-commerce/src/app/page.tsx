@@ -2,7 +2,6 @@ import HeroBanner from "@/components/home/HeroBanner";
 import Navbar from "@/components/layout/Navbar";
 import TopBar from "@/components/layout/TopBar";
 import ProductListing from "@/components/product/ProductListing";
-import { products } from "@/data/products";
 
 export default function Home() {
   return (
@@ -11,7 +10,7 @@ export default function Home() {
       <Navbar />
       <main>
         <HeroBanner />
-        <ProductListing products={products} />
+        <ProductListing />
       </main>
     </>
   );
