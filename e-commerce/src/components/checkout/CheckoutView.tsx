@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -16,18 +16,20 @@ import {
 } from "@/components/ui/Icons";
 import { useAuth } from "@/context/AuthContext";
 import { useCart } from "@/context/CartContext";
-import { createOrder } from "@/lib/api/orders";
+import {
+  createOrder,
+  type OrderPaymentMethod,
+} from "@/lib/api/orders";
 import { getApiRequestError } from "@/lib/api/client";
 import { formatPrice } from "@/lib/cart";
 
 const paymentMethods = [
-  { id: "card", title: "Card payment", detail: "Pay by debit or credit card", mark: "CARD" },
-  { id: "paypal", title: "PayPal", detail: "Pay securely with PayPal", mark: "P" },
-  { id: "transfer", title: "Bank transfer", detail: "Transfer to a bank account", mark: "BANK" },
-  { id: "delivery", title: "Cash on delivery", detail: "Pay when your order arrives", mark: "COD" },
+  { id: "CARD", title: "Card payment", detail: "Pay by debit or credit card", mark: "CARD" },
+  { id: "BANK_TRANSFER", title: "Bank transfer", detail: "Transfer to a bank account", mark: "BANK" },
+  { id: "CASH_ON_DELIVERY", title: "Cash on delivery", detail: "Pay when your order arrives", mark: "COD" },
 ] as const;
 
-type PaymentMethod = (typeof paymentMethods)[number]["id"];
+type PaymentMethod = OrderPaymentMethod;
 
 function CheckoutField({
   label,
@@ -36,6 +38,7 @@ function CheckoutField({
   icon,
   className = "",
   defaultValue,
+  name,
 }: {
   label: string;
   placeholder: string;
@@ -43,6 +46,7 @@ function CheckoutField({
   icon?: ReactNode;
   className?: string;
   defaultValue?: string;
+  name: string;
 }) {
   return (
     <label className={`block ${className}`}>
@@ -53,8 +57,10 @@ function CheckoutField({
         {icon}
         <input
           type={type}
+          name={name}
           placeholder={placeholder}
           defaultValue={defaultValue}
+          required
           className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
         />
       </span>
@@ -74,21 +80,30 @@ export default function CheckoutView() {
     clearCart,
     clearError,
   } = useCart();
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("card");
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CARD");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [orderError, setOrderError] = useState<string | null>(null);
 
-  async function handlePlaceOrder() {
+  async function handlePlaceOrder(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     if (!token) {
       router.push("/login?next=%2Fcheckout");
       return;
     }
 
+    const formData = new FormData(event.currentTarget);
     setOrderError(null);
     clearError();
     setIsSubmitting(true);
     try {
-      await createOrder(token);
+      await createOrder(token, {
+        fullName: String(formData.get("fullName") ?? "").trim(),
+        phone: String(formData.get("phone") ?? "").trim(),
+        address: String(formData.get("address") ?? "").trim(),
+        state: String(formData.get("state") ?? "").trim(),
+        lga: String(formData.get("lga") ?? "").trim(),
+        paymentMethod,
+      });
       const completedAt = new Date().toISOString();
       const query = new URLSearchParams({
         items: String(totals.itemCount),
@@ -218,16 +233,8 @@ export default function CheckoutView() {
           )}
         </ol>
 
-        <div
-          role="note"
-          className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-relaxed text-amber-950 sm:text-sm"
-        >
-          Checkout preview: the current store API creates an order from your cart only.
-          Shipping details and payment selection below are not sent, saved, or charged.
-        </div>
-
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.7fr)_minmax(320px,1fr)]">
-          <div className="space-y-4">
+          <form id="checkout-form" onSubmit={handlePlaceOrder} className="space-y-4">
             <section
               aria-labelledby="shipping-heading"
               className="rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:p-6"
@@ -240,15 +247,15 @@ export default function CheckoutView() {
                   <h2 id="shipping-heading" className="text-base font-bold text-brand-950">
                     Shipping information
                   </h2>
-                  <p className="text-xs text-muted">Preview only — not submitted to the store</p>
+                  <p className="text-xs text-muted">Where should we deliver your order?</p>
                 </div>
               </div>
               <div className="grid gap-4 sm:grid-cols-2">
-                <CheckoutField label="Full name" placeholder="Enter your full name" defaultValue={user?.name} icon={<UserIcon width={16} height={16} className="text-muted" />} />
-                <CheckoutField label="Phone number" placeholder="Enter your phone number" type="tel" icon={<PhoneIcon width={16} height={16} className="text-muted" />} />
-                <CheckoutField label="Delivery address" placeholder="House number, street, city" className="sm:col-span-2" />
-                <CheckoutField label="State" placeholder="Enter your state" />
-                <CheckoutField label="LGA" placeholder="Enter your LGA" />
+                <CheckoutField name="fullName" label="Full name" placeholder="Enter your full name" defaultValue={user?.name} icon={<UserIcon width={16} height={16} className="text-muted" />} />
+                <CheckoutField name="phone" label="Phone number" placeholder="Enter your phone number" type="tel" icon={<PhoneIcon width={16} height={16} className="text-muted" />} />
+                <CheckoutField name="address" label="Delivery address" placeholder="House number, street, city" className="sm:col-span-2" />
+                <CheckoutField name="state" label="State" placeholder="Enter your state" />
+                <CheckoutField name="lga" label="LGA" placeholder="Enter your LGA" />
               </div>
             </section>
 
@@ -264,11 +271,11 @@ export default function CheckoutView() {
                   <h2 id="payment-heading" className="text-base font-bold text-brand-950">
                     Payment method
                   </h2>
-                  <p className="text-xs text-muted">Choose a display preference</p>
+                  <p className="text-xs text-muted">Select how you would like to pay</p>
                 </div>
               </div>
               <fieldset>
-                <legend className="sr-only">Payment method preview</legend>
+                <legend className="sr-only">Payment method</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {paymentMethods.map((method) => (
                     <label
@@ -281,7 +288,7 @@ export default function CheckoutView() {
                     >
                       <input
                         type="radio"
-                        name="payment-method-preview"
+                        name="paymentMethod"
                         value={method.id}
                         checked={paymentMethod === method.id}
                         onChange={() => setPaymentMethod(method.id)}
@@ -302,14 +309,8 @@ export default function CheckoutView() {
                   ))}
                 </div>
               </fieldset>
-              <div className="mt-4 flex items-center gap-3 rounded-xl bg-lime-50 px-4 py-3">
-                <ShieldIcon width={25} height={25} className="shrink-0 text-brand-800" />
-                <p className="text-xs leading-relaxed text-slate-700">
-                  No payment details are collected or processed by this preview.
-                </p>
-              </div>
             </section>
-          </div>
+          </form>
 
           <aside
             aria-labelledby="summary-heading"
@@ -360,8 +361,8 @@ export default function CheckoutView() {
                 <span>{formatPrice(totals.subtotal)}</span>
               </div>
               <div className="flex justify-between text-slate-600">
-                <span>Shipping</span>
-                <span>Not provided by store API</span>
+                <span>Delivery</span>
+                <span>Address submitted with order</span>
               </div>
               <div className="flex justify-between border-t border-gray-100 pt-3 text-sm font-bold text-brand-950">
                 <span>Items total</span>
@@ -381,8 +382,8 @@ export default function CheckoutView() {
             )}
 
             <button
-              type="button"
-              onClick={() => void handlePlaceOrder()}
+              type="submit"
+              form="checkout-form"
               disabled={isSubmitting || isMutating}
               className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-full bg-brand-950 px-4 text-sm font-semibold text-white transition-colors hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
@@ -399,6 +400,10 @@ export default function CheckoutView() {
             <p className="mt-4 flex items-center justify-center gap-1.5 border-t border-gray-100 pt-4 text-center text-[10px] leading-relaxed text-muted">
               <TruckIcon width={15} height={15} />
               Order and delivery details are managed by the store.
+            </p>
+            <p className="mt-2 flex items-center justify-center gap-1.5 text-center text-[10px] leading-relaxed text-muted">
+              <ShieldIcon width={15} height={15} />
+              Payment method is submitted with your order. No payment details are collected here.
             </p>
           </aside>
         </div>

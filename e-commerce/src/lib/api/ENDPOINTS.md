@@ -19,7 +19,7 @@ Set `NEXT_PUBLIC_API_BASE_URL` to override it.
 | Update cart quantity | `PUT /api/v1/cart/items/{productId}` | Bearer JWT | `{ "quantity": number }` |
 | Remove cart item | `DELETE /api/v1/cart/items/{productId}` | Bearer JWT | No body |
 | Clear cart | `DELETE /api/v1/cart/` | Bearer JWT | No body |
-| Place order | `POST /api/v1/order` | Bearer JWT | No body; order is created from the current cart |
+| Place order | `POST /api/v1/order` | Bearer JWT | `{ "fullName": string, "phone": string, "address": string, "state": string, "lga": string, "paymentMethod": "CARD" \| "BANK_TRANSFER" \| "CASH_ON_DELIVERY" }`; order is created from the current cart |
 
 The Swagger document does not declare authentication for the cart routes, but
 a read-only request to `GET /api/v1/cart/` without a token returned HTTP 401.
@@ -34,11 +34,12 @@ Product prices are whole numbers in kobo, so the storefront divides them by
 100 when displaying Naira. Product search and category filtering are performed
 against the loaded catalog in the browser.
 
-The checkout screen's shipping and payment controls are presentation-only. The
-place-order action sends no shipping or payment data; it calls the documented
-order endpoint, which creates an order from the authenticated user's cart. The
-success screen therefore shows only the submitted cart snapshot and does not
-invent an order reference, payment confirmation, or delivery estimate.
+The checkout sends the required shipping details and selected payment method
+alongside the authenticated user's current cart to the place-order endpoint.
+The payment method is recorded with the order; payment credentials are not
+collected or processed by this storefront. The success screen shows the
+submitted cart snapshot and does not invent an order reference, payment
+confirmation, or delivery estimate.
 
 ## Not available in the documented API
 
